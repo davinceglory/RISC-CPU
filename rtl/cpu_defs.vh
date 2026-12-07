@@ -18,7 +18,7 @@
 `define CPU_INST_ECALL    4'd11
 `define CPU_INST_EBREAK   4'd12
 
-// decoder -> controller -> alu: ALU运算
+// decoder -> alu: ALU运算
 `define CPU_ALU_OP_W      4
 `define CPU_ALU_ADD       4'b0000
 `define CPU_ALU_SUB       4'b0001
