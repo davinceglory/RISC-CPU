@@ -108,11 +108,11 @@ module controller(
                         trap_reason_next = `CPU_TRAP_FETCH_ALIGN;
                     else begin
                         imem_valid = 1'b1;
-                        if (imem_ready) begin
-                            if (imem_error)
+                        if (imem_ready) begin // imem_rom.v表示这次取指应答完成了
+                            if (imem_error) // imem_rom.v表示这次取指时指令地址格式错误导致取指失败
                                 trap_reason_next = `CPU_TRAP_FETCH_ACCESS;
-                            else begin
-                                ir_we  = 1'b1; // 同拍锁存 IR 和 IR_PC
+                            else begin // imem_rom.v表示这次取指时指令地址格式正确，取指成功
+                                ir_we  = 1'b1;
                                 nstate = ID;
                             end
                         end
