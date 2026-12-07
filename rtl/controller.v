@@ -5,7 +5,6 @@ module controller(
     input clk,
     input rst_n,
     input [`CPU_INST_KIND_W-1:0] ir_kind,
-    input [`CPU_ALU_OP_W-1:0] alu_kind,
     input [`CPU_BR_COND_W-1:0] branch_cond,
     input [`CPU_MEM_SIZE_W-1:0] mem_size,
 
@@ -29,7 +28,6 @@ module controller(
     output reg mdr_we,
     output reg [`CPU_ALU_A_SEL_W-1:0] alu_a_sel,
     output reg alu_b_sel,
-    output reg [`CPU_ALU_OP_W-1:0] alu_op,
     output reg [`CPU_WB_SEL_W-1:0] wb_sel,
     output reg [`CPU_PC_SEL_W-1:0] pc_sel,
 
@@ -96,7 +94,6 @@ module controller(
 
         alu_a_sel = `CPU_ALU_A_TMP;
         alu_b_sel = `CPU_ALU_B_TMP;
-        alu_op    = `CPU_ALU_ADD;
         wb_sel    = `CPU_WB_ALU;
         pc_sel    = `CPU_PC_SEQ;
 
@@ -142,13 +139,11 @@ module controller(
                 EXEC: begin
                     case (ir_kind)
                         `CPU_INST_R: begin
-                            alu_op = alu_kind; // A_tmp op B_tmp
                             nstate = WB;
                         end
 
                         `CPU_INST_OP_IMM: begin
                             alu_b_sel = `CPU_ALU_B_IMM;
-                            alu_op    = alu_kind; // A_tmp op imm
                             nstate    = WB;
                         end
 
@@ -218,8 +213,7 @@ module controller(
                             if (jump_misaligned)
                                 trap_reason_next = `CPU_TRAP_TARGET_ALIGN;
                             else begin
-                                pc_sel = (ir_kind == `CPU_INST_JALR)
-                                       ? `CPU_PC_JALR : `CPU_PC_TARGET;
+                                pc_sel = (ir_kind == `CPU_INST_JALR) ? `CPU_PC_JALR : `CPU_PC_TARGET;
                                 wb_sel = `CPU_WB_PC4;
                                 reg_we = 1'b1;
                             end
