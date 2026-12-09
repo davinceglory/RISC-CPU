@@ -20,6 +20,8 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
+`include "cpu_defs.vh"
+
 module datapath #(
     parameter [31:0] RESET_PC = 32'h00000000
 )(
@@ -43,11 +45,21 @@ module datapath #(
     // 存储器返回的数据，由对应写使能决定捕获时机。
     input wire [31:0] imem_rdata,
     input wire [31:0] dmem_rdata,
+    
+    // 控制器提供的访存方向：1写，0读。
+    input wire dmem_write,
+    input wire [`CPU_MEM_SIZE_W-1:0] mem_size,
+    input wire load_unsigned,
 
     // 输出内部保存状态，供取指、访存、控制和调试使用。
     output wire [31:0] pc, ir, ir_pc,
     output wire [31:0] a_tmp, b_tmp, aluout, mdr,
 
+    // 数据访存接口。
+    output wire [31:0] dmem_addr,
+    output wire [31:0] dmem_wdata,
+    output wire [3:0]  dmem_wstrb,
+    
     output wire cmp_eq, cmp_lt, cmp_ltu
 );
 
@@ -66,9 +78,21 @@ module datapath #(
     // 专用加法路径，供顺序执行和跳转返回地址使用。
     assign ir_pc_plus4 = ir_pc + 32'd4;
 
-    // 当前整字LW直接使用MDR。
-    // A13接入LSU后，在这里生成字节/半字扩展结果。
-    assign load_result = mdr;
+    // 总线地址按字对齐，字节位置由LSU处理。
+    assign dmem_addr = {aluout[31:2], 2'b00};
+
+    lsu_format u_lsu_format (
+        .store_data    (b_tmp),
+        .read_word     (mdr),
+        .addr_low      (aluout[1:0]),
+        .mem_size      (mem_size),
+        .load_unsigned (load_unsigned),
+        .write_en      (dmem_write),
+
+        .load_result   (load_result),
+        .store_word    (dmem_wdata),
+        .store_mask    (dmem_wstrb)
+    );
 
     // 通用寄存器堆：读取两个源寄存器，写回一个目标寄存器。
     regfile u_regfile (
